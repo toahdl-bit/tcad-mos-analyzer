@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.vscode/
+# 실제 TCAD 원본 및 파생 결과는 공개 허용 확인 전 추적하지 않음
+/data/private/
+/results/
+/video/
+*.plt
+*.zip
