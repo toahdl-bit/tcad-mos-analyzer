@@ -7,7 +7,7 @@ TCAD 기반 MOSFET 전기적 특성 자동 분석 및 파라미터 추출 프로
 연계 강의: Ch.3 Integration and Differentiation, Ch.4-1 Eigen Library, Ch.4-2 Least Square Method, Ch.5 Random Processing, Ch.12–13 Git 및 Vibe Coding.
 
 ## 현재 상태
-CSV 입력, 메타데이터 검증, CCM·Ion·Ioff·DIBL·gm·ELR 및 행렬 LSM 구현 완료. 합성 이론값 및 실제 TCAD 기준값 검증 코드 포함. 반복 실험과 Streamlit UI는 후속 단계.
+CSV 입력, 메타데이터 검증, CCM·Ion·Ioff·DIBL·gm·ELR 및 행렬 LSM 구현 완료. 합성 이론값 및 실제 TCAD 기준값 검증 코드 포함. 반복 실험 및 Streamlit UI 구현 완료. Windows에서 핵심 및 자동 실험 검증을 통과했으며, UI 브라우저 실행은 확인 예정이다.
 
 ## 설치 및 원본 데이터 검증 (Windows PowerShell)
 ```powershell
@@ -49,7 +49,7 @@ ChatGPT: CSV 입력·검증 및 차분/LSM/파라미터 추출 모듈 작성, �
 .\.venv\Scripts\python.exe src/run_experiments.py
 .\.venv\Scripts\python.exe src/run_experiments.py --tcad
 ```
-첫 번째 명령은 공개 합성 데이터만, 두 번째는 로컬 TCAD 원본도 포함한다. 결과는 `results/`에 저장하며 공개 저장소에는 포함하지 않는다. Streamlit UI는 후속 단계이다.
+첫 번째 명령은 공개 합성 데이터만, 두 번째는 로컬 TCAD 원본도 포함한다. 결과는 `results/`에 저장하며 공개 저장소에는 포함하지 않는다. Streamlit UI 실행 방법은 아래에 기재한다.
 
 - Sampling: 합성 1/5/10/20/50 mV, 실제 TCAD는 원본 10 mV 및 20/50 mV decimation만 사용. 동일 내부점의 gm 오차 RMSE를 최대 절대 해석 gm으로 정규화한다. cubic test는 순수 수치미분 비교용이다.
 - Noise: 0/0.1/0.5/1/3/5%, 각 데이터 종류·조건별 1,000회, seed=370. 각 곡선에서 sigma = noise% × max(abs(clean Id))/100, 독립 표본의 Gaussian additive noise, 동일 seed로 조건 간 paired 비교. 10 mV grid 사용. 실제 측정 잡음이나 공정 변동의 모델은 아니다.
@@ -57,4 +57,13 @@ ChatGPT: CSV 입력·검증 및 차분/LSM/파라미터 추출 모듈 작성, �
 - Noise RMSE 기준은 각 추출법의 noise=0 결과이며 합성 모델 자체의 Vth 정답(450 mV) 검증과 구분한다. 정상 반환된 값도 물리적으로 타당하다는 보장은 없다.
 - Linux 실행 검증: 합성 high Vds의 10 mV central gm NRMSE 0.019693%, low Vds 0.579284%. 50 mV에서 low central 오차 6.5653%로 증가한다. 실제 TCAD의 50 mV CCM low는 60.261 mV, DIBL 27.446 mV/V로 원본 59.513 mV, 27.363 mV/V와 차이가 생긴다. TCAD의 0.1% noise에서 low CCM 실패율 5.6%, high CCM 84.1%, low ELR tangent RMSE 21.084 mV, LSM ELR RMSE 2.125 mV. 5%에서는 두 CCM 모두 실패, sqrt LSM 실패율 97.9%; LSM ELR도 매우 작은 양의 기울기 때문에 큰 외삽 오차가 발생한다. 높은 R²나 수치 반환만으로 물리적 타당성을 보장할 수 없다. Mesh convergence 및 실제 소자 보정 미수행. 개선 방향은 물리적으로 타당한 fitting window와 slope/품질 기준 검토 및 실제 계측 노이즈 모델 적용이다.
 - 출력: `sampling_errors.csv`, `tcad_sampling.csv`, `fit_sensitivity.csv`, `noise_summary.csv`, `noise_trials.csv`와 transfer/gm/fitting/noise 그래프. `run_experiments.py`는 조건별 시행 수, 무잡음 결과, RMSE²=variance+bias² 관계 및 전체 조건의 동일 seed 재실행 일치 여부를 검증한다.
-- AI 활용: ChatGPT가 Ch.3 차분 및 Ch.5 Gaussian RV(p.17), E[X]/Var[X](pp.8–9)를 바탕으로 반복 실험 및 시각화 코드를 작성하고 실행하였다. 실제 TCAD와 합성 데이터를 분리하고 기준값 및 고정 seed 재현성으로 검증하였다. Windows에서 핵심 기능 Git 브랜치의 실제 commit/push/merge가 완료되었다. 사용자 Windows 실험 실행 검증은 별도 수행한다.
+- AI 활용: ChatGPT가 Ch.3 차분 및 Ch.5 Gaussian RV(p.17), E[X]/Var[X](pp.8–9)를 바탕으로 반복 실험 및 시각화 코드를 작성하고 실행하였다. 실제 TCAD와 합성 데이터를 분리하고 기준값 및 고정 seed 재현성으로 검증하였다. Windows에서 핵심 기능 Git 브랜치의 실제 commit/push/merge가 완료되었다. 사용자 Windows에서 test_core.py --tcad (18/18 PASS) 및 run_experiments.py --tcad (EXPERIMENT VERIFICATION: PASS)를 실행해 확인하였다.
+
+## Streamlit UI
+```powershell
+.\.venv\Scripts\python.exe src/test_ui.py
+.\.venv\Scripts\python.exe -m streamlit run src/app.py
+```
+브라우저 http://localhost:8501 에서 사용한다. 왼쪽 메뉴에서 합성 모델, 로컬 TCAD 원본(있을 때만), CSV 업로드를 선택한다. CSV 업로드 시 L, low/high Vds, Ion/Ioff Vgs를 실제 데이터에 맞게 지정한다. Fitting 구간을 수정하고 Id–Vg, gm, LSM, Sampling 및 Noise 탭을 확인할 수 있다. Noise 실험은 실행 버튼을 눌러 계산한다. 각 분석 결과는 PNG/CSV 또는 ZIP으로 다운로드할 수 있다. 실제 TCAD 데이터는 공개 저장소에 포함하지 않는다.
+
+ChatGPT가 기존 분석 모듈을 재사용하는 Streamlit UI와 내보내기 계층을 작성하였다. 합성 및 실제 TCAD에 대한 UI 분석·PNG/CSV 내보내기·Noise·잘못된 입력 처리를 Linux에서 test_ui.py로 검증했으며, Streamlit 브라우저 실행은 Windows에서 별도 확인한다.
